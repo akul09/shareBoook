@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShareBook - Student Book Exchange Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
+        
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        .pulse-hover:hover { animation: pulse 0.3s ease-in-out; }
+        
+        /* Star rating */
+        .star-rating input { display: none; }
+        .star-rating label { cursor: pointer; font-size: 1.5rem; color: #d1d5db; transition: color 0.2s; }
+        .star-rating label:hover, .star-rating label:hover ~ label, .star-rating input:checked ~ label { color: #fbbf24; }
+        
+        /* Chat bubbles */
+        .chat-bubble-sent { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+        .chat-bubble-received { background: #f3f4f6; }
+        
+        /* Image upload preview */
+        .image-upload-preview { background-size: cover; background-position: center; }
+        
+        /* Modal backdrop */
+        .modal-backdrop { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
+        
+        /* Gradient text */
+        .gradient-text { background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- App Container -->
+    <div id="app">
+        <!-- Loading Screen -->
+        <div id="loadingScreen" class="fixed inset-0 bg-indigo-600 flex items-center justify-center z-50">
+            <div class="text-center text-white">
+                <i class="fas fa-book-open text-6xl mb-4 animate-bounce"></i>
+                <h1 class="text-3xl font-bold">ShareBook</h1>
+                <p class="mt-2 opacity-80">Loading...</p>
+            </div>
+        </div>
+
+        <!-- Auth Pages -->
+        <div id="authContainer" class="hidden min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-4">
+            <!-- Login Form -->
+            <div id="loginForm" class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md fade-in">
+                <div class="text-center mb-8">
+                    <i class="fas fa-book-open text-5xl text-indigo-600 mb-4"></i>
+                    <h1 class="text-3xl font-bold gradient-text">ShareBook</h1>
+                    <p class="text-gray-500 mt-2">Share knowledge, connect students</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">Email</label>
+                        <div class="relative">
+                            <i class="fas fa-envelope absolute left-3 top-3 text-gray-400"></i>
+                            <input type="email" id="loginEmail" required class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" placeholder="your@email.com">
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">Password</label>
+                        <div class="relative">
+                            <i class="fas fa-lock absolute left-3 top-3 text-gray-400"></i>
+                            <input type="password" id="loginPassword" required class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition" placeholder="••••••••">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition transform hover:scale-105">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Sign In
+                    </button>
+                </form>
+                <p class="text-center mt-6 text-gray-600">
+                    Don't have an account? <a href="#" onclick="showRegister()" class="text-indigo-600 font-semibold hover:underline">Sign Up</a>
+                </p>
+                <div id="loginError" class="hidden mt-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm"></div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="hidden bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md fade-in">
+                <div class="text-center mb-6">
+                    <i class="fas fa-user-plus text-5xl text-indigo-600 mb-4"></i>
+                    <h1 class="text-2xl font-bold gradient-text">Create Account</h1>
+                    <p class="text-gray-500 mt-2">Join our book sharing community</p>
+                </div>
+                <form onsubmit="handleRegister(event)">
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-semibold mb-2">First Name</label>
+                            <input type="text" id="regFirstName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="John">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-semibold mb-2">Last Name</label>
+                            <input type="text" id="regLastName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="Doe">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">Email</label>
+                        <input type="email" id="regEmail" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="your@email.com">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">University/School</label>
+                        <input type="text" id="regUniversity" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="MIT, Harvard, etc.">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">Location</label>
+                        <input type="text" id="regLocation" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="City, State">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">Password</label>
+                        <input type="password" id="regPassword" required minlength="6" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="Min 6 characters">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">Confirm Password</label>
+                        <input type="password" id="regConfirmPassword" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 transition" placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition transform hover:scale-105">
+                        <i class="fas fa-user-plus mr-2"></i>Create Account
+                    </button>
+                </form>
+                <p class="text-center mt-6 text-gray-600">
+                    Already have an account? <a href="#" onclick="showLogin()" class="text-indigo-600 font-semibold hover:underline">Sign In</a>
+                </p>
+                <div id="registerError" class="hidden mt-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm"></div>
+                <div id="registerSuccess" class="hidden mt-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <div id="mainApp" class="hidden">
+            <!-- Navigation -->
+            <nav class="bg-white shadow-lg sticky top-0 z-40">
+                <div class="max-w-7xl mx-auto px-4">
+                    <div class="flex justify-between items-center h-16">
+                        <div class="flex items-center space-x-4">
+                            <a href="#" onclick="showPage('home')" class="flex items-center space-x-2">
+                                <i class="fas fa-book-open text-2xl text-indigo-600"></i>
+                                <span class="text-xl font-bold gradient-text">ShareBook</span>
+                            </a>
+                        </div>
+                        
+                        <!-- Search Bar -->
+                        <div class="hidden md:flex flex-1 max-w-xl mx-8">
+                            <div class="relative w-full">
+                                <input type="text" id="globalSearch" onkeyup="handleGlobalSearch(event)" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-full focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="Search books, authors, categories...">
+                                <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                            </div>
+                        </div>
+
+                        <!-- Nav Links -->
+                        <div class="flex items-center space-x-4">
+                            <button onclick="showPage('home')" class="nav-link px-3 py-2 text-gray-600 hover:text-indigo-600 transition" title="Home">
+                                <i class="fas fa-home text-xl"></i>
+                            </button>
+                            <button onclick="showPage('books')" class="nav-link px-3 py-2 text-gray-600 hover:text-indigo-600 transition" title="Browse Books">
+                                <i class="fas fa-book text-xl"></i>
+                            </button>
+                            <button onclick="showPage('addBook')" class="nav-link px-3 py-2 text-gray-600 hover:text-indigo-600 transition" title="Add Book">
+                                <i class="fas fa-plus-circle text-xl"></i>
+                            </button>
+                            <button onclick="showPage('chat')" class="nav-link px-3 py-2 text-gray-600 hover:text-indigo-600 transition relative" title="Messages">
+                                <i class="fas fa-comments text-xl"></i>
+                                <span id="chatBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">3</span>
+                            </button>
+                            <div class="relative">
+                                <button onclick="toggleProfileMenu()" class="flex items-center space-x-2 px-3 py-2 rounded-full hover:bg-gray-100 transition">
+                                    <img id="navAvatar" src="https://ui-avatars.com/api/?name=User&background=6366f1&color=fff" class="w-8 h-8 rounded-full">
+                                    <span id="navUserName" class="hidden md:block text-gray-700 font-medium">User</span>
+                                    <i class="fas fa-chevron-down text-gray-400 text-sm"></i>
+                                </button>
+                                <!-- Profile Dropdown -->
+                                <div id="profileMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-2 z-50">
+                                    <a href="#" onclick="showPage('profile')" class="block px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
+                                        <i class="fas fa-user mr-2"></i>My Profile
+                                    </a>
+                                    <a href="#" onclick="showPage('myBooks')" class="block px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
+                                        <i class="fas fa-book mr-2"></i>My Books
+                                    </a>
+                                    <a href="#" onclick="showPage('requests')" class="block px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
+                                        <i class="fas fa-hand-paper mr-2"></i>Requests
+                                    </a>
+                                    <a href="#" onclick="showPage('docs')" class="block px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600">
+                                        <i class="fas fa-file-alt mr-2"></i>API Docs
+                                    </a>
+                                    <hr class="my-2">
+                                    <a href="#" onclick="handleLogout()" class="block px-4 py-2 text-red-600 hover:bg-red-50">
+                                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Page Content Container -->
+            <main class="max-w-7xl mx-auto px-4 py-8">
+                <!-- Home Page -->
+                <div id="homePage" class="page fade-in">
+                    <!-- Hero Section -->
+                    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-8 mb-8 text-white">
+                        <div class="max-w-2xl">
+                            <h1 class="text-4xl font-bold mb-4">Share Books, Share Knowledge</h1>
+                            <p class="text-lg opacity-90 mb-6">Connect with fellow students to share, donate, request, or exchange books. Building a community of learners!</p>
+                            <div class="flex flex-wrap gap-4">
+                                <button onclick="showPage('books')" class="bg-white text-indigo-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition">
+                                    <i class="fas fa-search mr-2"></i>Browse Books
+                                </button>
+                                <button onclick="showPage('addBook')" class="bg-indigo-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-400 transition border border-white/30">
+                                    <i class="fas fa-plus mr-2"></i>Share a Book
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                        <div class="bg-white rounded-xl p-6 shadow-sm text-center">
+                            <i class="fas fa-book text-3xl text-indigo-600 mb-2"></i>
+                            <div id="statBooks" class="text-2xl font-bold text-gray-800">0</div>
+                            <div class="text-gray-500 text-sm">Books Listed</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-6 shadow-sm text-center">
+                            <i class="fas fa-users text-3xl text-green-600 mb-2"></i>
+                            <div id="statUsers" class="text-2xl font-bold text-gray-800">0</div>
+                            <div class="text-gray-500 text-sm">Active Users</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-6 shadow-sm text-center">
+                            <i class="fas fa-exchange-alt text-3xl text-purple-600 mb-2"></i>
+                            <div id="statExchanges" class="text-2xl font-bold text-gray-800">0</div>
+                            <div class="text-gray-500 text-sm">Exchanges</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-6 shadow-sm text-center">
+                            <i class="fas fa-heart text-3xl text-red-500 mb-2"></i>
+                            <div id="statDonations" class="text-2xl font-bold text-gray-800">0</div>
+                            <div class="text-gray-500 text-sm">Donations</div>
+                        </div>
+                    </div>
+
+                    <!-- Categories -->
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Browse by Category</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8" id="categoriesGrid"></div>
+
+                    <!-- Recent Books -->
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-gray-800">Recently Added</h2>
+                        <a href="#" onclick="showPage('books')" class="text-indigo-600 hover:underline">View All <i class="fas fa-arrow-right ml-1"></i></a>
+                    </div>
+                    <div id="recentBooks" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"></div>
+
+                    <!-- Requests Section -->
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-gray-800">Book Requests</h2>
+                        <a href="#" onclick="showPage('requests')" class="text-indigo-600 hover:underline">View All <i class="fas fa-arrow-right ml-1"></i></a>
+                    </div>
+                    <div id="bookRequests" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- Books Page -->
+                <div id="booksPage" class="page hidden fade-in">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <!-- Filters Sidebar -->
+                        <div class="w-full md:w-64 bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">Filters</h3>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                                <select id="filterCategory" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">All Categories</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                                <select id="filterType" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">All Types</option>
+                                    <option value="share">Share</option>
+                                    <option value="donate">Donate</option>
+                                    <option value="exchange">Exchange</option>
+                                    <option value="sell">Sell</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Condition</label>
+                                <select id="filterCondition" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">Any Condition</option>
+                                    <option value="new">New</option>
+                                    <option value="like-new">Like New</option>
+                                    <option value="good">Good</option>
+                                    <option value="fair">Fair</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                                <input type="text" id="filterLocation" onkeyup="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="City or Zip">
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Min Rating</label>
+                                <select id="filterRating" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">Any Rating</option>
+                                    <option value="4">4+ Stars</option>
+                                    <option value="3">3+ Stars</option>
+                                    <option value="2">2+ Stars</option>
+                                </select>
+                            </div>
+                            
+                            <button onclick="clearFilters()" class="w-full px-4 py-2 text-indigo-600 border border-indigo-600 rounded-lg hover:bg-indigo-50 transition">
+                                <i class="fas fa-times mr-2"></i>Clear Filters
+                            </button>
+                        </div>
+
+                        <!-- Books Grid -->
+                        <div class="flex-1">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-2xl font-bold text-gray-800">All Books</h2>
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-gray-500 text-sm" id="bookCount">0 books</span>
+                                    <select id="sortBooks" onchange="applyFilters()" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="newest">Newest First</option>
+                                        <option value="oldest">Oldest First</option>
+                                        <option value="rating">Highest Rated</option>
+                                        <option value="title">Title A-Z</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="booksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Book Page -->
+                <div id="addBookPage" class="page hidden fade-in">
+                    <div class="max-w-2xl mx-auto">
+                        <div class="bg-white rounded-xl shadow-sm p-8">
+                            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                                <i class="fas fa-plus-circle text-indigo-600 mr-2"></i>Add a Book
+                            </h2>
+                            <form onsubmit="handleAddBook(event)">
+                                <!-- Image Upload -->
+                                <div class="mb-6">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Book Image</label>
+                                    <div id="imageUploadArea" onclick="document.getElementById('bookImage').click()" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-indigo-500 transition">
+                                        <div id="imagePreviewContainer" class="hidden">
+                                            <img id="imagePreview" class="max-h-48 mx-auto rounded-lg">
+                                            <p class="text-sm text-gray-500 mt-2">Click to change image</p>
+                                        </div>
+                                        <div id="imagePlaceholder">
+                                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-2"></i>
+                                            <p class="text-gray-500">Click to upload book image</p>
+                                            <p class="text-sm text-gray-400">PNG, JPG up to 5MB</p>
+                                        </div>
+                                    </div>
+                                    <input type="file" id="bookImage" accept="image/*" onchange="previewImage(event)" class="hidden">
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Title *</label>
+                                        <input type="text" id="bookTitle" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Book title">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Author *</label>
+                                        <input type="text" id="bookAuthor" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Author name">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">ISBN</label>
+                                        <input type="text" id="bookISBN" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="ISBN (optional)">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Category *</label>
+                                        <select id="bookCategory" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                            <option value="">Select category</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Condition *</label>
+                                        <select id="bookCondition" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                            <option value="new">New</option>
+                                            <option value="like-new">Like New</option>
+                                            <option value="good">Good</option>
+                                            <option value="fair">Fair</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Listing Type *</label>
+                                        <select id="bookType" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                            <option value="share">Share (Lend)</option>
+                                            <option value="donate">Donate (Free)</option>
+                                            <option value="exchange">Exchange</option>
+                                            <option value="sell">Sell</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div id="priceField" class="hidden mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Price ($)</label>
+                                    <input type="number" id="bookPrice" min="0" step="0.01" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="0.00">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                    <textarea id="bookDescription" rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Describe the book, its condition, any notes..."></textarea>
+                                </div>
+
+                                <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition">
+                                    <i class="fas fa-plus mr-2"></i>Add Book
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Books Page -->
+                <div id="myBooksPage" class="page hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">My Books</h2>
+                        <button onclick="showPage('addBook')" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Add Book
+                        </button>
+                    </div>
+                    <div id="myBooksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+
+                <!-- Profile Page -->
+                <div id="profilePage" class="page hidden fade-in">
+                    <div class="max-w-4xl mx-auto">
+                        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                            <!-- Profile Header -->
+                            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 p-8 text-white">
+                                <div class="flex flex-col md:flex-row items-center gap-6">
+                                    <div class="relative">
+                                        <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User&background=ffffff&color=6366f1&size=128" class="w-32 h-32 rounded-full border-4 border-white shadow-lg">
+                                        <button onclick="document.getElementById('avatarUpload').click()" class="absolute bottom-0 right-0 bg-white text-indigo-600 w-10 h-10 rounded-full flex items-center justify-center shadow-lg hover:bg-gray-100">
+                                            <i class="fas fa-camera"></i>
+                                        </button>
+                                        <input type="file" id="avatarUpload" accept="image/*" onchange="updateAvatar(event)" class="hidden">
+                                    </div>
+                                    <div class="text-center md:text-left">
+                                        <h1 id="profileName" class="text-3xl font-bold">User Name</h1>
+                                        <p id="profileUniversity" class="text-white/80 mt-1"><i class="fas fa-graduation-cap mr-2"></i>University</p>
+                                        <p id="profileLocation" class="text-white/80"><i class="fas fa-map-marker-alt mr-2"></i>Location</p>
+                                        <div class="flex items-center justify-center md:justify-start mt-3 space-x-1">
+                                            <div id="profileRatingStars" class="text-yellow-300"></div>
+                                            <span id="profileRatingValue" class="ml-2">0.0</span>
+                                            <span id="profileRatingCount" class="text-white/60">(0 reviews)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Profile Stats -->
+                            <div class="grid grid-cols-3 gap-4 p-6 bg-gray-50 border-b">
+                                <div class="text-center">
+                                    <div id="profileBooks" class="text-2xl font-bold text-indigo-600">0</div>
+                                    <div class="text-gray-500 text-sm">Books Listed</div>
+                                </div>
+                                <div class="text-center">
+                                    <div id="profileExchanges" class="text-2xl font-bold text-green-600">0</div>
+                                    <div class="text-gray-500 text-sm">Exchanges</div>
+                                </div>
+                                <div class="text-center">
+                                    <div id="profileDonations" class="text-2xl font-bold text-purple-600">0</div>
+                                    <div class="text-gray-500 text-sm">Donations</div>
+                                </div>
+                            </div>
+
+                            <!-- Edit Profile Form -->
+                            <div class="p-8">
+                                <h3 class="text-lg font-bold text-gray-800 mb-4">Edit Profile</h3>
+                                <form onsubmit="handleUpdateProfile(event)">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                                            <input type="text" id="editFirstName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                                            <input type="text" id="editLastName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        </div>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                        <input type="email" id="editEmail" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">University/School</label>
+                                        <input type="text" id="editUniversity" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                                        <input type="text" id="editLocation" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    </div>
+                                    <div class="mb-6">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+                                        <textarea id="editBio" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Tell us about yourself..."></textarea>
+                                    </div>
+                                    <button type="submit" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700 transition">
+                                        <i class="fas fa-save mr-2"></i>Save Changes
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Page -->
+                <div id="chatPage" class="page hidden fade-in">
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden" style="height: calc(100vh - 200px);">
+                        <div class="flex h-full">
+                            <!-- Conversations List -->
+                            <div class="w-1/3 border-r border-gray-200 flex flex-col">
+                                <div class="p-4 border-b">
+                                    <h3 class="text-lg font-bold text-gray-800">Messages</h3>
+                                </div>
+                                <div id="conversationsList" class="flex-1 overflow-y-auto"></div>
+                            </div>
+
+                            <!-- Chat Area -->
+                            <div class="flex-1 flex flex-col">
+                                <div id="chatHeader" class="p-4 border-b flex items-center gap-4">
+                                    <img id="chatUserAvatar" src="https://ui-avatars.com/api/?name=User&background=6366f1&color=fff" class="w-10 h-10 rounded-full">
+                                    <div>
+                                        <h4 id="chatUserName" class="font-semibold text-gray-800">Select a conversation</h4>
+                                        <p id="chatBookTitle" class="text-sm text-gray-500"></p>
+                                    </div>
+                                </div>
+                                <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50"></div>
+                                <div class="p-4 border-t">
+                                    <form onsubmit="sendMessage(event)" class="flex gap-2">
+                                        <input type="text" id="messageInput" class="flex-1 px-4 py-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-indigo-500" placeholder="Type a message...">
+                                        <button type="submit" class="bg-indigo-600 text-white px-6 py-3 rounded-full hover:bg-indigo-700 transition">
+                                            <i class="fas fa-paper-plane"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Requests Page -->
+                <div id="requestsPage" class="page hidden fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Book Requests</h2>
+                        <button onclick="openRequestModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+                            <i class="fas fa-plus mr-2"></i>New Request
+                        </button>
+                    </div>
+                    <div id="allRequestsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+
+                <!-- Documentation Page -->
+                <div id="docsPage" class="page hidden fade-in">
+                    <div class="max-w-4xl mx-auto">
+                        <div class="bg-white rounded-xl shadow-sm p-8">
+                            <h1 class="text-3xl font-bold text-gray-800 mb-6">
+                                <i class="fas fa-file-alt text-indigo-600 mr-2"></i>API Documentation & Setup Guide
+                            </h1>
+
+                            <!-- Table of Contents -->
+                            <div class="bg-gray-50 rounded-lg p-6 mb-8">
+                                <h3 class="font-bold text-gray-800 mb-4">Table of Contents</h3>
+                                <ul class="space-y-2 text-indigo-600">
+                                    <li><a href="#architecture" class="hover:underline">1. System Architecture</a></li>
+                                    <li><a href="#database" class="hover:underline">2. Database Schema (MySQL)</a></li>
+                                    <li><a href="#backend" class="hover:underline">3. Backend Structure (Spring Boot)</a></li>
+                                    <li><a href="#api" class="hover:underline">4. REST API Endpoints</a></li>
+                                    <li><a href="#auth" class="hover:underline">5. JWT Authentication</a></li>
+                                    <li><a href="#setup" class="hover:underline">6. Setup Instructions</a></li>
+                                </ul>
+                            </div>
+
+                            <!-- Architecture -->
+                            <section id="architecture" class="mb-8">
+                                <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b">1. System Architecture</h2>
+                                <div class="bg-gray-900 text-green-400 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+<pre>
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   Frontend      │     │   Backend       │     │   Database      │
+│   (React/Vue)   │────▶│  (Spring Boot)  │────▶│    (MySQL)      │
+│   This Demo     │     │   REST API      │     │                 │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+        │                       │
+        │                       ▼
+        │               ┌─────────────────┐
+        │               │   JWT Auth      │
+        │               │   + Security    │
+        │               └─────────────────┘
+        │                       │
+        └───────────────────────┘
+              WebSocket (Chat)
+</pre>
+                                </div>
+                            </section>
+
+                            <!-- Database Schema -->
+                            <section id="database" class="mb-8">
+                                <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b">2. Database Schema (MySQL)</h2>
+                                <div class="bg-gray-900 text-green-400 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+<pre>
+-- Users Table
+CREATE TABLE users (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    university VARCHAR(255),
+    location VARCHAR(255),
+    bio TEXT,
+    avatar_url VARCHAR(500),
+    rating DECIMAL(2,1) DEFAULT 0.0,
+    rating_count INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_email (email),
+    INDEX idx_location (location)
+);
+
+-- Books Table
+CREATE TABLE books (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    isbn VARCHAR(20),
+    category VARCHAR(100) NOT NULL,
+    description TEXT,
+    condition_status ENUM('new', 'like-new', 'good', 'fair') NOT NULL,
+    listing_type ENUM('share', 'donate', 'exchange', 'sell') NOT NULL,
+    price DECIMAL(10,2),
+    image_url VARCHAR(500),
+    rating DECIMAL(2,1) DEFAULT 0.0,
+    rating_count INT DEFAULT 0,
+    status ENUM('available', 'pending', 'completed') DEFAULT 'available',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_title (title),
+    INDEX idx_author (author),
+    INDEX idx_category (category),
+    INDEX idx_status (status),
+    FULLTEXT INDEX idx_search (title, author, description)
+);
+
+-- Book Requests Table
+CREATE TABLE book_requests (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255),
+    category VARCHAR(100),
+    description TEXT,
+    urgency ENUM('low', 'medium', 'high') DEFAULT 'medium',
+    status ENUM('open', 'fulfilled', 'closed') DEFAULT 'open',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Conversations Table
+CREATE TABLE conversations (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    book_id BIGINT,
+    user1_id BIGINT NOT NULL,
+    user2_id BIGINT NOT NULL,
+    last_message_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE SET NULL,
+    FOREIGN KEY (user1_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (user2_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Messages Table
+CREATE TABLE messages (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    conversation_id BIGINT NOT NULL,
+    sender_id BIGINT NOT NULL,
+    content TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_conversation (conversation_id)
+);
+
+-- Ratings Table
+CREATE TABLE ratings (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    rater_id BIGINT NOT NULL,
+    rated_user_id BIGINT,
+    rated_book_id BIGINT,
+    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    review TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (rater_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (rated_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (rated_book_id) REFERENCES books(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_rating (rater_id, rated_user_id),
+    UNIQUE KEY unique_book_rating (rater_id, rated_book_id)
+);
+
+-- Exchanges Table
+CREATE TABLE exchanges (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    book_id BIGINT NOT NULL,
+    owner_id BIGINT NOT NULL,
+    requester_id BIGINT NOT NULL,
+    status ENUM('pending', 'accepted', 'rejected', 'completed') DEFAULT 'pending',
+    exchange_type ENUM('share', 'donate', 'exchange', 'sell') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP,
+    FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE CASCADE
+);
+</pre>
+                                </div>
+                            </section>
+
+                            <!-- Backend Structure -->
+                            <section id="backend" class="mb-8">
+                                <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b">3. Backend Structure (Spring Boot)</h2>
+                                <div class="bg-gray-900 text-green-400 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+<pre>
+sharebook-backend/
+├── src/main/java/com/sharebook/
+│   ├── ShareBookApplication.java
+│   │
+│   ├── config/
+│   │   ├── SecurityConfig.java        # Spring Security + JWT config
+│   │   ├── WebSocketConfig.java       # WebSocket for real-time chat
+│   │   ├── CorsConfig.java            # CORS configuration
+│   │   └── SwaggerConfig.java         # API documentation
+│   │
+│   ├── controller/
+│   │   ├── AuthController.java        # Login, Register, Refresh token
+│   │   ├── UserController.java        # User CRUD, Profile
+│   │   ├── BookController.java        # Book CRUD, Search
+│   │   ├── RequestController.java     # Book requests
+│   │   ├── ChatController.java        # Messages, Conversations
+│   │   ├── RatingController.java      # User/Book ratings
+│   │   └── ExchangeController.java    # Exchange management
+│   │
+│   ├── service/
+│   │   ├── AuthService.java
+│   │   ├── UserService.java
+│   │   ├── BookService.java
+│   │   ├── RequestService.java
+│   │   ├── ChatService.java
+│   │   ├── RatingService.java
+│   │   ├── ExchangeService.java
+│   │   ├── FileStorageService.java    # Image uploads
+│   │   └── EmailService.java          # Notifications
+│   │
+│   ├── repository/
+│   │   ├── UserRepository.java
+│   │   ├── BookRepository.java
+│   │   ├── RequestRepository.java
+│   │   ├── ConversationRepository.java
+│   │   ├── MessageRepository.java
+│   │   ├── RatingRepository.java
+│   │   └── ExchangeRepository.java
+│   │
+│   ├── model/
+│   │   ├── User.java
+│   │   ├── Book.java
+│   │   ├── BookRequest.java
+│   │   ├── Conversation.java
+│   │   ├── Message.java
+│   │   ├── Rating.java
+│   │   └── Exchange.java
+│   │
+│   ├── dto/
+│   │   ├── request/
+│   │   │   ├── LoginRequest.java
+│   │   │   ├── RegisterRequest.java
+│   │   │   ├── BookRequest.java
+│   │   │   └── MessageRequest.java
+│   │   └── response/
+│   │       ├── AuthResponse.java
+│   │       ├── UserResponse.java
+│   │       ├── BookResponse.java
+│   │       └── ApiResponse.java
+│   │
+│   ├── security/
+│   │   ├── JwtTokenProvider.java
+│   │   ├── JwtAuthenticationFilter.java
+│   │   └── CustomUserDetailsService.java
+│   │
+│   ├── exception/
+│   │   ├── GlobalExceptionHandler.java
+│   │   ├── ResourceNotFoundException.java
+│   │   ├── BadRequestException.java
+│   │   └── UnauthorizedException.java
+│   │
+│   └── util/
+│       ├── Constants.java
+│       └── ValidationUtil.java
+│
+├── src/main/resources/
+│   ├── application.yml
+│   └── data.sql                        # Sample data
+│
+└── pom.xml
+</pre>
+                                </div>
+                            </section>
+
+                            <!-- API Endpoints -->
+                            <section id="api" class="mb-8">
+                                <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b">4. REST API Endpoints</h2>
+                                <div class="space-y-4">
+                                    <!-- Auth -->
+                                    <div class="border rounded-lg overflow-hidden">
+                                        <div class="bg-green-100 px-4 py-2 font-semibold text-green-800">Authentication</div>
+                                        <div class="p-4 space-y-2 text-sm font-mono">
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/auth/register - Register new user</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/auth/login - Login user</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/auth/refresh - Refresh JWT token</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/auth/logout - Logout user</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Users -->
+                                    <div class="border rounded-lg overflow-hidden">
+                                        <div class="bg-blue-100 px-4 py-2 font-semibold text-blue-800">Users</div>
+                                        <div class="p-4 space-y-2 text-sm font-mono">
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/users/me - Get current user profile</div>
+                                            <div><span class="bg-yellow-500 text-white px-2 py-1 rounded text-xs">PUT</span> /api/users/me - Update profile</div>
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/users/{id} - Get user by ID</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/users/avatar - Upload avatar</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Books -->
+                                    <div class="border rounded-lg overflow-hidden">
+                                        <div class="bg-purple-100 px-4 py-2 font-semibold text-purple-800">Books</div>
+                                        <div class="p-4 space-y-2 text-sm font-mono">
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/books - List all books (paginated, filterable)</div>
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/books/{id} - Get book by ID</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/books - Create new book</div>
+                                            <div><span class="bg-yellow-500 text-white px-2 py-1 rounded text-xs">PUT</span> /api/books/{id} - Update book</div>
+                                            <div><span class="bg-red-500 text-white px-2 py-1 rounded text-xs">DELETE</span> /api/books/{id} - Delete book</div>
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/books/search?q=term - Search books</div>
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/books/user/{userId} - Get user's books</div>
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/books/category/{category} - Get by category</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Chat -->
+                                    <div class="border rounded-lg overflow-hidden">
+                                        <div class="bg-pink-100 px-4 py-2 font-semibold text-pink-800">Chat</div>
+                                        <div class="p-4 space-y-2 text-sm font-mono">
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/chat/conversations - Get user's conversations</div>
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/chat/conversations/{id}/messages - Get messages</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/chat/conversations - Start new conversation</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/chat/messages - Send message</div>
+                                            <div class="text-gray-500">WebSocket: /ws/chat - Real-time messaging</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Ratings -->
+                                    <div class="border rounded-lg overflow-hidden">
+                                        <div class="bg-yellow-100 px-4 py-2 font-semibold text-yellow-800">Ratings</div>
+                                        <div class="p-4 space-y-2 text-sm font-mono">
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/ratings/user/{userId} - Rate user</div>
+                                            <div><span class="bg-green-500 text-white px-2 py-1 rounded text-xs">POST</span> /api/ratings/book/{bookId} - Rate book</div>
+                                            <div><span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">GET</span> /api/ratings/user/{userId} - Get user ratings</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- JWT Auth -->
+                            <section id="auth" class="mb-8">
+                                <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b">5. JWT Authentication</h2>
+                                <div class="bg-gray-900 text-green-400 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+<pre>
+// JwtTokenProvider.java
+@Component
+public class JwtTokenProvider {
+    @Value("${jwt.secret}")
+    private String jwtSecret;
+    
+    @Value("${jwt.expiration}")
+    private long jwtExpiration;
+    
+    public String generateToken(Authentication auth) {
+        UserPrincipal userPrincipal = (UserPrincipal) auth.getPrincipal();
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + jwtExpiration);
+        
+        return Jwts.builder()
+            .setSubject(Long.toString(userPrincipal.getId()))
+            .setIssuedAt(now)
+            .setExpiration(expiryDate)
+            .signWith(SignatureAlgorithm.HS512, jwtSecret)
+            .compact();
+    }
+    
+    public Long getUserIdFromToken(String token) {
+        Claims claims = Jwts.parser()
+            .setSigningKey(jwtSecret)
+            .parseClaimsJws(token)
+            .getBody();
+        return Long.parseLong(claims.getSubject());
+    }
+    
+    public boolean validateToken(String token) {
+        try {
+            Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(token);
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+}
+
+// Request Header Format:
+// Authorization: Bearer eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxIiwia...
+</pre>
+                                </div>
+                            </section>
+
+                            <!-- Setup -->
+                            <section id="setup" class="mb-8">
+                                <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b">6. Setup Instructions</h2>
+                                <div class="space-y-4">
+                                    <div class="bg-gray-50 rounded-lg p-4">
+                                        <h4 class="font-bold text-gray-800 mb-2">Prerequisites</h4>
+                                        <ul class="list-disc list-inside text-gray-600 space-y-1">
+                                            <li>Java 17+</li>
+                                            <li>Maven 3.8+</li>
+                                            <li>MySQL 8.0+</li>
+                                            <li>Node.js 18+ (for frontend)</li>
+                                        </ul>
+                                    </div>
+                                    <div class="bg-gray-900 text-green-400 rounded-lg p-4 font-mono text-sm">
+<pre>
+# 1. Clone repository
+git clone https://github.com/your-repo/sharebook.git
+cd sharebook
+
+# 2. Create MySQL database
+mysql -u root -p
+CREATE DATABASE sharebook_db;
+CREATE USER 'sharebook'@'localhost' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON sharebook_db.* TO 'sharebook'@'localhost';
+
+# 3. Configure application.yml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/sharebook_db
+    username: sharebook
+    password: your_password
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+jwt:
+  secret: your-256-bit-secret-key-here
+  expiration: 86400000  # 24 hours
+
+# 4. Run Spring Boot application
+cd backend
+mvn spring-boot:run
+
+# 5. Run frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+
+# App runs at http://localhost:3000
+# API runs at http://localhost:8080
+</pre>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Sample Test Accounts -->
+                            <div class="bg-indigo-50 rounded-lg p-6">
+                                <h3 class="font-bold text-indigo-800 mb-4"><i class="fas fa-info-circle mr-2"></i>Demo Test Accounts</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div class="bg-white rounded-lg p-4">
+                                        <p class="font-semibold">Test User 1</p>
+                                        <p class="text-gray-600">Email: john@test.com</p>
+                                        <p class="text-gray-600">Password: password123</p>
+                                    </div>
+                                    <div class="bg-white rounded-lg p-4">
+                                        <p class="font-semibold">Test User 2</p>
+                                        <p class="text-gray-600">Email: jane@test.com</p>
+                                        <p class="text-gray-600">Password: password123</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Book Detail Modal -->
+        <div id="bookModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto fade-in">
+                <div id="bookModalContent"></div>
+            </div>
+        </div>
+
+        <!-- Request Modal -->
+        <div id="requestModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Request a Book</h3>
+                    <button onclick="closeRequestModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form onsubmit="handleNewRequest(event)">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Book Title *</label>
+                        <input type="text" id="requestTitle" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Author (Optional)</label>
+                        <input type="text" id="requestAuthor" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                        <select id="requestCategory" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            <option value="">Any Category</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Urgency</label>
+                        <select id="requestUrgency" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            <option value="low">Low - No rush</option>
+                            <option value="medium" selected>Medium - Need soon</option>
+                            <option value="high">High - Urgent</option>
+                        </select>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+                        <textarea id="requestNotes" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Edition preference, condition requirements, etc."></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition">
+                        <i class="fas fa-paper-plane mr-2"></i>Submit Request
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Rating Modal -->
+        <div id="ratingModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Leave a Rating</h3>
+                    <button onclick="closeRatingModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form onsubmit="handleSubmitRating(event)">
+                    <input type="hidden" id="ratingType">
+                    <input type="hidden" id="ratingTargetId">
+                    <div class="text-center mb-6">
+                        <p id="ratingTargetName" class="text-lg font-semibold text-gray-800 mb-4"></p>
+                        <div class="flex justify-center space-x-2" id="ratingStars">
+                            <i class="fas fa-star text-3xl text-gray-300 cursor-pointer hover:text-yellow-400" data-rating="1" onclick="setRating(1)"></i>
+                            <i class="fas fa-star text-3xl text-gray-300 cursor-pointer hover:text-yellow-400" data-rating="2" onclick="setRating(2)"></i>
+                            <i class="fas fa-star text-3xl text-gray-300 cursor-pointer hover:text-yellow-400" data-rating="3" onclick="setRating(3)"></i>
+                            <i class="fas fa-star text-3xl text-gray-300 cursor-pointer hover:text-yellow-400" data-rating="4" onclick="setRating(4)"></i>
+                            <i class="fas fa-star text-3xl text-gray-300 cursor-pointer hover:text-yellow-400" data-rating="5" onclick="setRating(5)"></i>
+                        </div>
+                        <input type="hidden" id="selectedRating" value="0">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Review (Optional)</label>
+                        <textarea id="ratingReview" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Share your experience..."></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition">
+                        <i class="fas fa-star mr-2"></i>Submit Rating
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+    </div>
+
+    <script>
+        // ==================== APP STATE ====================
+        let currentUser = null;
+        let currentConversation = null;
+        let selectedRatingValue = 0;
+
+        // ==================== SAMPLE DATA ====================
+        const categories = [
+            { name: 'Textbooks', icon: 'fa-graduation-cap', color: 'bg-blue-500' },
+            { name: 'Fiction', icon: 'fa-book', color: 'bg-purple-500' },
+            { name: 'Science', icon: 'fa-flask', color: 'bg-green-500' },
+            { name: 'Technology', icon: 'fa-laptop-code', color: 'bg-indigo-500' },
+            { name: 'Business', icon: 'fa-briefcase', color: 'bg-yellow-500' },
+            { name: 'Arts', icon: 'fa-palette', color: 'bg-pink-500' }
+        ];
+
+        const sampleUsers = [
+            { id: 1, email: 'devesh@test.com', password: 'password123', firstName: 'devesh', lastName: 'parihar', university: 'svce', location: 'indore,mp', bio: 'CS student, love reading!', rating: 4.5, ratingCount: 12, avatar: null },
+            { id: 2, email: 'jane@test.com', password: 'password123', firstName: 'Jane', lastName: 'Smith', university: 'Harvard', location: 'Cambridge, MA', bio: 'Literature major', rating: 4.8, ratingCount: 8, avatar: null },
+            { id: 3, email: 'alex@test.com', password: 'password123', firstName: 'Alex', lastName: 'Johnson', university: 'Stanford', location: 'Palo Alto, CA', bio: 'Engineering student', rating: 4.2, ratingCount: 5, avatar: null }
+        ];
+
+        const sampleBooks = [
+            { id: 1, userId: 2, title: 'Introduction to Algorithms', author: 'Thomas Cormen', isbn: '978-0262033848', category: 'Textbooks', description: 'The bible of algorithms. Comprehensive and thorough coverage of all fundamental algorithms.', condition: 'good', type: 'share', price: null, image: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=400', rating: 4.7, ratingCount: 15, status: 'available', createdAt: new Date('2024-01-15') },
+            { id: 2, userId: 3, title: 'Clean Code', author: 'Robert C. Martin', isbn: '978-0132350884', category: 'Technology', description: 'A handbook of agile software craftsmanship. Must-read for any developer.', condition: 'like-new', type: 'exchange', price: null, image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400', rating: 4.9, ratingCount: 23, status: 'available', createdAt: new Date('2024-01-10') },
+            { id: 3, userId: 2, title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', isbn: '978-0743273565', category: 'Fiction', description: 'Classic American novel. Great condition, barely read.', condition: 'new', type: 'donate', price: null, image: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400', rating: 4.3, ratingCount: 8, status: 'available', createdAt: new Date('2024-01-05') },
+            { id: 4, userId: 3, title: 'Physics for Scientists', author: 'Serway & Jewett', isbn: '978-1133947271', category: 'Science', description: '10th Edition. Some highlighting but all pages intact.', condition: 'fair', type: 'sell', price: 25.00, image: 'https://images.unsplash.com/photo-1589998059171-988d887df646?w=400', rating: 4.0, ratingCount: 6, status: 'available', createdAt: new Date('2024-01-01') },
+            { id: 5, userId: 2, title: 'Thinking, Fast and Slow', author: 'Daniel Kahneman', isbn: '978-0374533557', category: 'Business', description: 'Nobel laureate explores human decision making. Excellent read!', condition: 'good', type: 'share', price: null, image: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400', rating: 4.6, ratingCount: 11, status: 'available', createdAt: new Date('2024-01-20') },
+            { id: 6, userId: 3, title: 'Drawing on the Right Side', author: 'Betty Edwards', isbn: '978-1585429202', category: 'Arts', description: 'Learn to draw like an artist. Great for beginners.', condition: 'like-new', type: 'exchange', price: null, image: 'https://images.unsplash.com/photo-1476275466078-4007374efbbe?w=400', rating: 4.4, ratingCount: 9, status: 'available', createdAt: new Date('2024-01-18') }
+        ];
+
+        const sampleRequests = [
+            { id: 1, userId: 2, title: 'Data Structures and Algorithms', author: 'Any', category: 'Textbooks', description: 'Need for upcoming semester', urgency: 'high', status: 'open', createdAt: new Date('2024-01-22') },
+            { id: 2, userId: 3, title: '1984', author: 'George Orwell', category: 'Fiction', description: 'Any edition is fine', urgency: 'low', status: 'open', createdAt: new Date('2024-01-20') },
+            { id: 3, userId: 2, title: 'Organic Chemistry', author: 'Any', category: 'Science', description: 'Preferably 8th edition or newer', urgency: 'medium', status: 'open', createdAt: new Date('2024-01-19') }
+        ];
+
+        const sampleConversations = [
+            { id: 1, bookId: 1, user1Id: 1, user2Id: 2, lastMessageAt: new Date('2024-01-23') },
+            { id: 2, bookId: 2, user1Id: 1, user2Id: 3, lastMessageAt: new Date('2024-01-22') }
+        ];
+
+        const sampleMessages = [
+            { id: 1, conversationId: 1, senderId: 1, content: 'Hi! Is this book still available?', createdAt: new Date('2024-01-23T10:00:00') },
+            { id: 2, conversationId: 1, senderId: 2, content: 'Yes, it is! Are you interested?', createdAt: new Date('2024-01-23T10:05:00') },
+            { id: 3, conversationId: 1, senderId: 1, content: 'Definitely! When can we meet?', createdAt: new Date('2024-01-23T10:10:00') },
+            { id: 4, conversationId: 2, senderId: 1, content: 'Hey, I have a book to exchange with Clean Code!', createdAt: new Date('2024-01-22T15:00:00') },
+            { id: 5, conversationId: 2, senderId: 3, content: 'Cool! What book do you have?', createdAt: new Date('2024-01-22T15:30:00') }
+        ];
+
+        // ==================== INITIALIZATION ====================
+        function initApp() {
+            // Load data from localStorage or use sample data
+            if (!localStorage.getItem('sharebook_users')) {
+                localStorage.setItem('sharebook_users', JSON.stringify(sampleUsers));
+            }
+            if (!localStorage.getItem('sharebook_books')) {
+                localStorage.setItem('sharebook_books', JSON.stringify(sampleBooks));
+            }
+            if (!localStorage.getItem('sharebook_requests')) {
+                localStorage.setItem('sharebook_requests', JSON.stringify(sampleRequests));
+            }
+            if (!localStorage.getItem('sharebook_conversations')) {
+                localStorage.setItem('sharebook_conversations', JSON.stringify(sampleConversations));
+            }
+            if (!localStorage.getItem('sharebook_messages')) {
+                localStorage.setItem('sharebook_messages', JSON.stringify(sampleMessages));
+            }
+
+            // Check for logged in user
+            const savedUser = localStorage.getItem('sharebook_currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showMainApp();
+            } else {
+                showAuthPage();
+            }
+
+            // Hide loading screen
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('hidden');
+            }, 1000);
+
+            // Populate category dropdowns
+            populateCategoryDropdowns();
+
+            // Book type change handler
+            document.getElementById('bookType').addEventListener('change', (e) => {
+                const priceField = document.getElementById('priceField');
+                priceField.classList.toggle('hidden', e.target.value !== 'sell');
+            });
+        }
+
+        // ==================== AUTH FUNCTIONS ====================
+        function showLogin() {
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+        }
+
+        function showRegister() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.remove('hidden');
+        }
+
+        function showAuthPage() {
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+        }
+
+        function showMainApp() {
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            updateNavigation();
+            showPage('home');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('sharebook_currentUser', JSON.stringify(user));
+                showToast('Welcome back, ' + user.firstName + '!', 'success');
+                showMainApp();
+            } else {
+                showError('loginError', 'Invalid email or password');
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const firstName = document.getElementById('regFirstName').value;
+            const lastName = document.getElementById('regLastName').value;
+            const email = document.getElementById('regEmail').value;
+            const university = document.getElementById('regUniversity').value;
+            const location = document.getElementById('regLocation').value;
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+            
+            if (password !== confirmPassword) {
+                showError('registerError', 'Passwords do not match');
+                return;
+            }
+            
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            if (users.find(u => u.email === email)) {
+                showError('registerError', 'Email already registered');
+                return;
+            }
+            
+            const newUser = {
+                id: users.length + 1,
+                email,
+                password,
+                firstName,
+                lastName,
+                university,
+                location,
+                bio: '',
+                rating: 0,
+                ratingCount: 0,
+                avatar: null
+            };
+            
+            users.push(newUser);
+            localStorage.setItem('sharebook_users', JSON.stringify(users));
+            
+            showSuccess('registerSuccess', 'Account created successfully! Please login.');
+            setTimeout(showLogin, 1500);
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('sharebook_currentUser');
+            showAuthPage();
+            showToast('You have been logged out', 'info');
+        }
+
+        function showError(elementId, message) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 3000);
+        }
+
+        function showSuccess(elementId, message) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            el.classList.remove('hidden');
+        }
+
+        // ==================== NAVIGATION ====================
+        function updateNavigation() {
+            if (currentUser) {
+                const name = currentUser.firstName + ' ' + currentUser.lastName;
+                document.getElementById('navUserName').textContent = currentUser.firstName;
+                document.getElementById('navAvatar').src = currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=6366f1&color=fff`;
+            }
+        }
+
+        function toggleProfileMenu() {
+            document.getElementById('profileMenu').classList.toggle('hidden');
+        }
+
+        // Close menu on outside click
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#profileMenu') && !e.target.closest('[onclick="toggleProfileMenu()"]')) {
+                document.getElementById('profileMenu').classList.add('hidden');
+            }
+        });
+
+        function showPage(pageName) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            
+            // Show selected page
+            const page = document.getElementById(pageName + 'Page');
+            if (page) {
+                page.classList.remove('hidden');
+                page.classList.add('fade-in');
+            }
+
+            // Close profile menu
+            document.getElementById('profileMenu').classList.add('hidden');
+
+            // Load page data
+            switch(pageName) {
+                case 'home':
+                    loadHomePage();
+                    break;
+                case 'books':
+                    loadBooksPage();
+                    break;
+                case 'myBooks':
+                    loadMyBooks();
+                    break;
+                case 'profile':
+                    loadProfile();
+                    break;
+                case 'chat':
+                    loadChat();
+                    break;
+                case 'requests':
+                    loadRequests();
+                    break;
+            }
+        }
+
+        // ==================== HOME PAGE ====================
+        function loadHomePage() {
+            const books = JSON.parse(localStorage.getItem('sharebook_books'));
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const requests = JSON.parse(localStorage.getItem('sharebook_requests'));
+
+            // Update stats
+            document.getElementById('statBooks').textContent = books.length;
+            document.getElementById('statUsers').textContent = users.length;
+            document.getElementById('statExchanges').textContent = Math.floor(Math.random() * 50) + 20;
+            document.getElementById('statDonations').textContent = Math.floor(Math.random() * 30) + 10;
+
+            // Render categories
+            const categoriesGrid = document.getElementById('categoriesGrid');
+            categoriesGrid.innerHTML = categories.map(cat => `
+                <div onclick="filterByCategory('${cat.name}')" class="cursor-pointer bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition transform hover:-translate-y-1">
+                    <div class="${cat.color} w-12 h-12 rounded-lg flex items-center justify-center mb-3">
+                        <i class="fas ${cat.icon} text-white text-xl"></i>
+                    </div>
+                    <h4 class="font-semibold text-gray-800">${cat.name}</h4>
+                    <p class="text-sm text-gray-500">${books.filter(b => b.category === cat.name).length} books</p>
+                </div>
+            `).join('');
+
+            // Render recent books
+            const recentBooks = books.slice(-4).reverse();
+            document.getElementById('recentBooks').innerHTML = recentBooks.map(book => renderBookCard(book)).join('');
+
+            // Render requests
+            const openRequests = requests.filter(r => r.status === 'open').slice(0, 3);
+            document.getElementById('bookRequests').innerHTML = openRequests.map(req => {
+                const user = users.find(u => u.id === req.userId);
+                return `
+                    <div class="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition">
+                        <div class="flex items-center gap-3 mb-4">
+                            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(user.firstName + ' ' + user.lastName)}&background=6366f1&color=fff" class="w-10 h-10 rounded-full">
+                            <div>
+                                <h4 class="font-semibold text-gray-800">${user.firstName} ${user.lastName}</h4>
+                                <p class="text-sm text-gray-500">${user.university}</p>
+                            </div>
+                        </div>
+                        <h3 class="font-bold text-gray-800 mb-2">${req.title}</h3>
+                        ${req.author ? `<p class="text-gray-500 text-sm mb-2">by ${req.author}</p>` : ''}
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-medium ${req.urgency === 'high' ? 'bg-red-100 text-red-600' : req.urgency === 'medium' ? 'bg-yellow-100 text-yellow-600' : 'bg-green-100 text-green-600'}">
+                            ${req.urgency.charAt(0).toUpperCase() + req.urgency.slice(1)} Priority
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== BOOKS PAGE ====================
+        function loadBooksPage() {
+            applyFilters();
+        }
+
+        function populateCategoryDropdowns() {
+            const options = '<option value="">All Categories</option>' + categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            document.getElementById('filterCategory').innerHTML = options;
+            document.getElementById('bookCategory').innerHTML = '<option value="">Select category</option>' + categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            document.getElementById('requestCategory').innerHTML = '<option value="">Any Category</option>' + categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        }
+
+        function applyFilters() {
+            let books = JSON.parse(localStorage.getItem('sharebook_books'));
+            
+            const category = document.getElementById('filterCategory').value;
+            const type = document.getElementById('filterType').value;
+            const condition = document.getElementById('filterCondition').value;
+            const location = document.getElementById('filterLocation').value.toLowerCase();
+            const rating = document.getElementById('filterRating').value;
+            const sort = document.getElementById('sortBooks').value;
+            const search = document.getElementById('globalSearch').value.toLowerCase();
+
+            if (category) books = books.filter(b => b.category === category);
+            if (type) books = books.filter(b => b.type === type);
+            if (condition) books = books.filter(b => b.condition === condition);
+            if (rating) books = books.filter(b => b.rating >= parseFloat(rating));
+            if (search) {
+                books = books.filter(b => 
+                    b.title.toLowerCase().includes(search) || 
+                    b.author.toLowerCase().includes(search) ||
+                    b.category.toLowerCase().includes(search)
+                );
+            }
+            if (location) {
+                const users = JSON.parse(localStorage.getItem('sharebook_users'));
+                books = books.filter(b => {
+                    const user = users.find(u => u.id === b.userId);
+                    return user && user.location.toLowerCase().includes(location);
+                });
+            }
+
+            // Sort
+            switch(sort) {
+                case 'newest':
+                    books.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                    break;
+                case 'oldest':
+                    books.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+                    break;
+                case 'rating':
+                    books.sort((a, b) => b.rating - a.rating);
+                    break;
+                case 'title':
+                    books.sort((a, b) => a.title.localeCompare(b.title));
+                    break;
+            }
+
+            document.getElementById('bookCount').textContent = books.length + ' books';
+            document.getElementById('booksGrid').innerHTML = books.map(book => renderBookCard(book)).join('');
+        }
+
+        function clearFilters() {
+            document.getElementById('filterCategory').value = '';
+            document.getElementById('filterType').value = '';
+            document.getElementById('filterCondition').value = '';
+            document.getElementById('filterLocation').value = '';
+            document.getElementById('filterRating').value = '';
+            document.getElementById('globalSearch').value = '';
+            applyFilters();
+        }
+
+        function filterByCategory(category) {
+            showPage('books');
+            document.getElementById('filterCategory').value = category;
+            applyFilters();
+        }
+
+        function handleGlobalSearch(e) {
+            if (e.key === 'Enter') {
+                showPage('books');
+                applyFilters();
+            }
+        }
+
+        function renderBookCard(book) {
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const owner = users.find(u => u.id === book.userId);
+            const typeColors = {
+                share: 'bg-blue-100 text-blue-600',
+                donate: 'bg-green-100 text-green-600',
+                exchange: 'bg-purple-100 text-purple-600',
+                sell: 'bg-orange-100 text-orange-600'
+            };
+
+            return `
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-lg transition cursor-pointer pulse-hover" onclick="openBookModal(${book.id})">
+                    <div class="h-48 bg-gray-200 relative">
+                        <img src="${book.image}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x300?text=No+Image'">
+                        <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-medium ${typeColors[book.type]}">
+                            ${book.type.charAt(0).toUpperCase() + book.type.slice(1)}
+                        </span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-gray-800 mb-1 line-clamp-1">${book.title}</h3>
+                        <p class="text-gray-500 text-sm mb-2">by ${book.author}</p>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-1">
+                                ${renderStars(book.rating)}
+                                <span class="text-gray-500 text-sm ml-1">(${book.ratingCount})</span>
+                            </div>
+                            ${book.type === 'sell' ? `<span class="font-bold text-green-600">$${book.price.toFixed(2)}</span>` : ''}
+                        </div>
+                        <div class="flex items-center mt-3 pt-3 border-t">
+                            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(owner.firstName + ' ' + owner.lastName)}&background=6366f1&color=fff&size=24" class="w-6 h-6 rounded-full mr-2">
+                            <span class="text-gray-600 text-sm">${owner.firstName} ${owner.lastName}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderStars(rating) {
+            const full = Math.floor(rating);
+            const half = rating % 1 >= 0.5 ? 1 : 0;
+            const empty = 5 - full - half;
+            let stars = '';
+            for (let i = 0; i < full; i++) stars += '<i class="fas fa-star text-yellow-400 text-sm"></i>';
+            if (half) stars += '<i class="fas fa-star-half-alt text-yellow-400 text-sm"></i>';
+            for (let i = 0; i < empty; i++) stars += '<i class="far fa-star text-yellow-400 text-sm"></i>';
+            return stars;
+        }
+
+        // ==================== BOOK MODAL ====================
+        function openBookModal(bookId) {
+            const books = JSON.parse(localStorage.getItem('sharebook_books'));
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const book = books.find(b => b.id === bookId);
+            const owner = users.find(u => u.id === book.userId);
+
+            const conditionColors = {
+                new: 'bg-green-100 text-green-600',
+                'like-new': 'bg-blue-100 text-blue-600',
+                good: 'bg-yellow-100 text-yellow-600',
+                fair: 'bg-orange-100 text-orange-600'
+            };
+
+            const isOwner = currentUser && currentUser.id === book.userId;
+
+            document.getElementById('bookModalContent').innerHTML = `
+                <div class="relative">
+                    <img src="${book.image}" class="w-full h-64 object-cover" onerror="this.src='https://via.placeholder.com/600x400?text=No+Image'">
+                    <button onclick="closeBookModal()" class="absolute top-4 right-4 bg-white/90 w-10 h-10 rounded-full flex items-center justify-center hover:bg-white transition">
+                        <i class="fas fa-times text-gray-600"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">${book.title}</h2>
+                            <p class="text-gray-500">by ${book.author}</p>
+                        </div>
+                        ${book.type === 'sell' ? `<span class="text-2xl font-bold text-green-600">$${book.price.toFixed(2)}</span>` : ''}
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <span class="px-3 py-1 bg-indigo-100 text-indigo-600 rounded-full text-sm font-medium">${book.category}</span>
+                        <span class="px-3 py-1 ${conditionColors[book.condition]} rounded-full text-sm font-medium">${book.condition.charAt(0).toUpperCase() + book.condition.slice(1)}</span>
+                        <span class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm font-medium">${book.type.charAt(0).toUpperCase() + book.type.slice(1)}</span>
+                    </div>
+
+                    <div class="flex items-center mb-4">
+                        ${renderStars(book.rating)}
+                        <span class="ml-2 text-gray-600">${book.rating.toFixed(1)} (${book.ratingCount} reviews)</span>
+                        <button onclick="openRatingModal('book', ${book.id}, '${book.title}')" class="ml-auto text-indigo-600 hover:underline text-sm">
+                            <i class="fas fa-star mr-1"></i>Rate this book
+                        </button>
+                    </div>
+
+                    ${book.isbn ? `<p class="text-gray-500 text-sm mb-4"><strong>ISBN:</strong> ${book.isbn}</p>` : ''}
+                    
+                    <p class="text-gray-600 mb-6">${book.description}</p>
+
+                    <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-lg mb-6">
+                        <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(owner.firstName + ' ' + owner.lastName)}&background=6366f1&color=fff&size=48" class="w-12 h-12 rounded-full">
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-gray-800">${owner.firstName} ${owner.lastName}</h4>
+                            <p class="text-gray-500 text-sm"><i class="fas fa-map-marker-alt mr-1"></i>${owner.location}</p>
+                            <div class="flex items-center mt-1">
+                                ${renderStars(owner.rating)}
+                                <span class="text-gray-500 text-sm ml-1">(${owner.ratingCount} reviews)</span>
+                            </div>
+                        </div>
+                        ${!isOwner ? `
+                            <button onclick="openRatingModal('user', ${owner.id}, '${owner.firstName} ${owner.lastName}')" class="text-indigo-600 hover:text-indigo-700">
+                                <i class="fas fa-star"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    ${!isOwner ? `
+                        <div class="flex gap-3">
+                            <button onclick="startConversation(${book.id}, ${owner.id})" class="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition">
+                                <i class="fas fa-comments mr-2"></i>Contact Owner
+                            </button>
+                            <button onclick="requestBook(${book.id})" class="px-6 py-3 border border-indigo-600 text-indigo-600 rounded-lg font-semibold hover:bg-indigo-50 transition">
+                                <i class="fas fa-hand-paper mr-2"></i>Request
+                            </button>
+                        </div>
+                    ` : `
+                        <div class="flex gap-3">
+                            <button onclick="editBook(${book.id})" class="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition">
+                                <i class="fas fa-edit mr-2"></i>Edit Book
+                            </button>
+                            <button onclick="deleteBook(${book.id})" class="px-6 py-3 border border-red-600 text-red-600 rounded-lg font-semibold hover:bg-red-50 transition">
+                                <i class="fas fa-trash mr-2"></i>Delete
+                            </button>
+                        </div>
+                    `}
+                </div>
+            `;
+
+            document.getElementById('bookModal').classList.remove('hidden');
+        }
+
+        function closeBookModal() {
+            document.getElementById('bookModal').classList.add('hidden');
+        }
+
+        // ==================== ADD BOOK ====================
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('imagePreview').src = e.target.result;
+                    document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                    document.getElementById('imagePlaceholder').classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleAddBook(e) {
+            e.preventDefault();
+            
+            const books = JSON.parse(localStorage.getItem('sharebook_books'));
+            const imagePreview = document.getElementById('imagePreview');
+            
+            const newBook = {
+                id: books.length + 1,
+                userId: currentUser.id,
+                title: document.getElementById('bookTitle').value,
+                author: document.getElementById('bookAuthor').value,
+                isbn: document.getElementById('bookISBN').value,
+                category: document.getElementById('bookCategory').value,
+                description: document.getElementById('bookDescription').value,
+                condition: document.getElementById('bookCondition').value,
+                type: document.getElementById('bookType').value,
+                price: document.getElementById('bookType').value === 'sell' ? parseFloat(document.getElementById('bookPrice').value) : null,
+                image: imagePreview.src || 'https://via.placeholder.com/400x300?text=No+Image',
+                rating: 0,
+                ratingCount: 0,
+                status: 'available',
+                createdAt: new Date()
+            };
+
+            books.push(newBook);
+            localStorage.setItem('sharebook_books', JSON.stringify(books));
+            
+            showToast('Book added successfully!', 'success');
+            e.target.reset();
+            document.getElementById('imagePreviewContainer').classList.add('hidden');
+            document.getElementById('imagePlaceholder').classList.remove('hidden');
+            showPage('myBooks');
+        }
+
+        // ==================== MY BOOKS ====================
+        function loadMyBooks() {
+            const books = JSON.parse(localStorage.getItem('sharebook_books'));
+            const myBooks = books.filter(b => b.userId === currentUser.id);
+            
+            if (myBooks.length === 0) {
+                document.getElementById('myBooksGrid').innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-book text-6xl text-gray-300 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-600">No books listed yet</h3>
+                        <p class="text-gray-500 mb-4">Start sharing books with other students!</p>
+                        <button onclick="showPage('addBook')" class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Add Your First Book
+                        </button>
+                    </div>
+                `;
+            } else {
+                document.getElementById('myBooksGrid').innerHTML = myBooks.map(book => renderBookCard(book)).join('');
+            }
+        }
+
+        function deleteBook(bookId) {
+            if (confirm('Are you sure you want to delete this book?')) {
+                let books = JSON.parse(localStorage.getItem('sharebook_books'));
+                books = books.filter(b => b.id !== bookId);
+                localStorage.setItem('sharebook_books', JSON.stringify(books));
+                closeBookModal();
+                showToast('Book deleted successfully', 'success');
+                loadMyBooks();
+            }
+        }
+
+        // ==================== PROFILE ====================
+        function loadProfile() {
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const user = users.find(u => u.id === currentUser.id);
+            const books = JSON.parse(localStorage.getItem('sharebook_books'));
+            const userBooks = books.filter(b => b.userId === currentUser.id);
+            
+            const name = user.firstName + ' ' + user.lastName;
+            document.getElementById('profileAvatar').src = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=ffffff&color=6366f1&size=128`;
+            document.getElementById('profileName').textContent = name;
+            document.getElementById('profileUniversity').innerHTML = `<i class="fas fa-graduation-cap mr-2"></i>${user.university}`;
+            document.getElementById('profileLocation').innerHTML = `<i class="fas fa-map-marker-alt mr-2"></i>${user.location}`;
+            document.getElementById('profileRatingStars').innerHTML = renderStars(user.rating);
+            document.getElementById('profileRatingValue').textContent = user.rating.toFixed(1);
+            document.getElementById('profileRatingCount').textContent = `(${user.ratingCount} reviews)`;
+            document.getElementById('profileBooks').textContent = userBooks.length;
+            document.getElementById('profileExchanges').textContent = Math.floor(Math.random() * 10);
+            document.getElementById('profileDonations').textContent = userBooks.filter(b => b.type === 'donate').length;
+
+            // Fill edit form
+            document.getElementById('editFirstName').value = user.firstName;
+            document.getElementById('editLastName').value = user.lastName;
+            document.getElementById('editEmail').value = user.email;
+            document.getElementById('editUniversity').value = user.university;
+            document.getElementById('editLocation').value = user.location;
+            document.getElementById('editBio').value = user.bio || '';
+        }
+
+        function handleUpdateProfile(e) {
+            e.preventDefault();
+            
+            let users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const index = users.findIndex(u => u.id === currentUser.id);
+            
+            users[index].firstName = document.getElementById('editFirstName').value;
+            users[index].lastName = document.getElementById('editLastName').value;
+            users[index].email = document.getElementById('editEmail').value;
+            users[index].university = document.getElementById('editUniversity').value;
+            users[index].location = document.getElementById('editLocation').value;
+            users[index].bio = document.getElementById('editBio').value;
+            
+            localStorage.setItem('sharebook_users', JSON.stringify(users));
+            currentUser = users[index];
+            localStorage.setItem('sharebook_currentUser', JSON.stringify(currentUser));
+            
+            updateNavigation();
+            loadProfile();
+            showToast('Profile updated successfully!', 'success');
+        }
+
+        function updateAvatar(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    let users = JSON.parse(localStorage.getItem('sharebook_users'));
+                    const index = users.findIndex(u => u.id === currentUser.id);
+                    users[index].avatar = e.target.result;
+                    localStorage.setItem('sharebook_users', JSON.stringify(users));
+                    currentUser = users[index];
+                    localStorage.setItem('sharebook_currentUser', JSON.stringify(currentUser));
+                    updateNavigation();
+                    loadProfile();
+                    showToast('Avatar updated!', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // ==================== CHAT ====================
+        function loadChat() {
+            const conversations = JSON.parse(localStorage.getItem('sharebook_conversations'));
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const books = JSON.parse(localStorage.getItem('sharebook_books'));
+            const messages = JSON.parse(localStorage.getItem('sharebook_messages'));
+
+            const myConversations = conversations.filter(c => c.user1Id === currentUser.id || c.user2Id === currentUser.id);
+
+            if (myConversations.length === 0) {
+                document.getElementById('conversationsList').innerHTML = `
+                    <div class="p-8 text-center text-gray-500">
+                        <i class="fas fa-comments text-4xl mb-4 text-gray-300"></i>
+                        <p>No conversations yet</p>
+                        <p class="text-sm">Start by contacting a book owner!</p>
+                    </div>
+                `;
+            } else {
+                document.getElementById('conversationsList').innerHTML = myConversations.map(conv => {
+                    const otherUserId = conv.user1Id === currentUser.id ? conv.user2Id : conv.user1Id;
+                    const otherUser = users.find(u => u.id === otherUserId);
+                    const book = books.find(b => b.id === conv.bookId);
+                    const convMessages = messages.filter(m => m.conversationId === conv.id);
+                    const lastMessage = convMessages[convMessages.length - 1];
+
+                    return `
+                        <div onclick="selectConversation(${conv.id})" class="p-4 border-b hover:bg-gray-50 cursor-pointer ${currentConversation === conv.id ? 'bg-indigo-50' : ''}">
+                            <div class="flex items-center gap-3">
+                                <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(otherUser.firstName + ' ' + otherUser.lastName)}&background=6366f1&color=fff" class="w-12 h-12 rounded-full">
+                                <div class="flex-1 min-w-0">
+                                    <h4 class="font-semibold text-gray-800">${otherUser.firstName} ${otherUser.lastName}</h4>
+                                    ${book ? `<p class="text-sm text-indigo-600 truncate">${book.title}</p>` : ''}
+                                    ${lastMessage ? `<p class="text-sm text-gray-500 truncate">${lastMessage.content}</p>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Clear chat area if no conversation selected
+            if (!currentConversation) {
+                document.getElementById('chatMessages').innerHTML = `
+                    <div class="flex items-center justify-center h-full text-gray-500">
+                        <div class="text-center">
+                            <i class="fas fa-comments text-6xl mb-4 text-gray-300"></i>
+                            <p>Select a conversation to start chatting</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function selectConversation(convId) {
+            currentConversation = convId;
+            const conversations = JSON.parse(localStorage.getItem('sharebook_conversations'));
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const books = JSON.parse(localStorage.getItem('sharebook_books'));
+            const messages = JSON.parse(localStorage.getItem('sharebook_messages'));
+
+            const conv = conversations.find(c => c.id === convId);
+            const otherUserId = conv.user1Id === currentUser.id ? conv.user2Id : conv.user1Id;
+            const otherUser = users.find(u => u.id === otherUserId);
+            const book = books.find(b => b.id === conv.bookId);
+
+            // Update header
+            document.getElementById('chatUserAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUser.firstName + ' ' + otherUser.lastName)}&background=6366f1&color=fff`;
+            document.getElementById('chatUserName').textContent = otherUser.firstName + ' ' + otherUser.lastName;
+            document.getElementById('chatBookTitle').textContent = book ? `About: ${book.title}` : '';
+
+            // Load messages
+            const convMessages = messages.filter(m => m.conversationId === convId);
+            document.getElementById('chatMessages').innerHTML = convMessages.map(msg => {
+                const isSent = msg.senderId === currentUser.id;
+                return `
+                    <div class="flex ${isSent ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${isSent ? 'chat-bubble-sent text-white' : 'chat-bubble-received text-gray-800'}">
+                            <p>${msg.content}</p>
+                            <p class="text-xs ${isSent ? 'text-white/70' : 'text-gray-500'} mt-1">${new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Scroll to bottom
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Refresh conversation list to show selection
+            loadChat();
+        }
+
+        function sendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+            
+            if (!content || !currentConversation) return;
+
+            const messages = JSON.parse(localStorage.getItem('sharebook_messages'));
+            const newMessage = {
+                id: messages.length + 1,
+                conversationId: currentConversation,
+                senderId: currentUser.id,
+                content: content,
+                createdAt: new Date()
+            };
+            messages.push(newMessage);
+            localStorage.setItem('sharebook_messages', JSON.stringify(messages));
+
+            input.value = '';
+            selectConversation(currentConversation);
+        }
+
+        function startConversation(bookId, ownerId) {
+            const conversations = JSON.parse(localStorage.getItem('sharebook_conversations'));
+            
+            // Check if conversation exists
+            let conv = conversations.find(c => 
+                c.bookId === bookId && 
+                ((c.user1Id === currentUser.id && c.user2Id === ownerId) || 
+                 (c.user1Id === ownerId && c.user2Id === currentUser.id))
+            );
+
+            if (!conv) {
+                conv = {
+                    id: conversations.length + 1,
+                    bookId: bookId,
+                    user1Id: currentUser.id,
+                    user2Id: ownerId,
+                    lastMessageAt: new Date()
+                };
+                conversations.push(conv);
+                localStorage.setItem('sharebook_conversations', JSON.stringify(conversations));
+            }
+
+            closeBookModal();
+            currentConversation = conv.id;
+            showPage('chat');
+            selectConversation(conv.id);
+        }
+
+        // ==================== REQUESTS ====================
+        function loadRequests() {
+            const requests = JSON.parse(localStorage.getItem('sharebook_requests'));
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+
+            document.getElementById('allRequestsGrid').innerHTML = requests.filter(r => r.status === 'open').map(req => {
+                const user = users.find(u => u.id === req.userId);
+                const urgencyColors = {
+                    high: 'bg-red-100 text-red-600 border-red-200',
+                    medium: 'bg-yellow-100 text-yellow-600 border-yellow-200',
+                    low: 'bg-green-100 text-green-600 border-green-200'
+                };
+                return `
+                    <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 ${urgencyColors[req.urgency]}">
+                        <div class="flex items-center gap-3 mb-4">
+                            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(user.firstName + ' ' + user.lastName)}&background=6366f1&color=fff" class="w-10 h-10 rounded-full">
+                            <div>
+                                <h4 class="font-semibold text-gray-800">${user.firstName} ${user.lastName}</h4>
+                                <p class="text-sm text-gray-500">${user.university}</p>
+                            </div>
+                        </div>
+                        <h3 class="font-bold text-gray-800 text-lg mb-2">${req.title}</h3>
+                        ${req.author ? `<p class="text-gray-500 text-sm mb-2">by ${req.author}</p>` : ''}
+                        ${req.description ? `<p class="text-gray-600 text-sm mb-4">${req.description}</p>` : ''}
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-full text-xs font-medium ${urgencyColors[req.urgency]}">
+                                ${req.urgency.charAt(0).toUpperCase() + req.urgency.slice(1)} Priority
+                            </span>
+                            ${req.userId !== currentUser.id ? `
+                                <button onclick="respondToRequest(${req.id})" class="text-indigo-600 hover:text-indigo-700 font-medium text-sm">
+                                    <i class="fas fa-reply mr-1"></i>I have this book!
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openRequestModal() {
+            document.getElementById('requestModal').classList.remove('hidden');
+        }
+
+        function closeRequestModal() {
+            document.getElementById('requestModal').classList.add('hidden');
+        }
+
+        function handleNewRequest(e) {
+            e.preventDefault();
+            
+            const requests = JSON.parse(localStorage.getItem('sharebook_requests'));
+            const newRequest = {
+                id: requests.length + 1,
+                userId: currentUser.id,
+                title: document.getElementById('requestTitle').value,
+                author: document.getElementById('requestAuthor').value,
+                category: document.getElementById('requestCategory').value,
+                description: document.getElementById('requestNotes').value,
+                urgency: document.getElementById('requestUrgency').value,
+                status: 'open',
+                createdAt: new Date()
+            };
+            requests.push(newRequest);
+            localStorage.setItem('sharebook_requests', JSON.stringify(requests));
+
+            closeRequestModal();
+            e.target.reset();
+            showToast('Request posted successfully!', 'success');
+            loadRequests();
+        }
+
+        function respondToRequest(requestId) {
+            const requests = JSON.parse(localStorage.getItem('sharebook_requests'));
+            const request = requests.find(r => r.id === requestId);
+            const users = JSON.parse(localStorage.getItem('sharebook_users'));
+            const requester = users.find(u => u.id === request.userId);
+
+            startConversation(null, requester.id);
+            showToast('Conversation started! Let them know you have the book.', 'success');
+        }
+
+        function requestBook(bookId) {
+            showToast('Request sent to the owner!', 'success');
+            closeBookModal();
+        }
+
+        // ==================== RATINGS ====================
+        function openRatingModal(type, targetId, targetName) {
+            document.getElementById('ratingType').value = type;
+            document.getElementById('ratingTargetId').value = targetId;
+            document.getElementById('ratingTargetName').textContent = type === 'book' ? `Rate "${targetName}"` : `Rate ${targetName}`;
+            
+            // Reset stars
+            selectedRatingValue = 0;
+            document.getElementById('selectedRating').value = 0;
+            document.querySelectorAll('#ratingStars i').forEach(star => star.classList.replace('text-yellow-400', 'text-gray-300'));
+            document.getElementById('ratingReview').value = '';
+            
+            closeBookModal();
+            document.getElementById('ratingModal').classList.remove('hidden');
+        }
+
+        function closeRatingModal() {
+            document.getElementById('ratingModal').classList.add('hidden');
+        }
+
+        function setRating(rating) {
+            selectedRatingValue = rating;
+            document.getElementById('selectedRating').value = rating;
+            document.querySelectorAll('#ratingStars i').forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.replace('text-gray-300', 'text-yellow-400');
+                } else {
+                    star.classList.replace('text-yellow-400', 'text-gray-300');
+                }
+            });
+        }
+
+        function handleSubmitRating(e) {
+            e.preventDefault();
+            
+            const type = document.getElementById('ratingType').value;
+            const targetId = parseInt(document.getElementById('ratingTargetId').value);
+            const rating = parseInt(document.getElementById('selectedRating').value);
+            
+            if (rating === 0) {
+                showToast('Please select a rating', 'error');
+                return;
+            }
+
+            if (type === 'book') {
+                let books = JSON.parse(localStorage.getItem('sharebook_books'));
+                const book = books.find(b => b.id === targetId);
+                book.rating = ((book.rating * book.ratingCount) + rating) / (book.ratingCount + 1);
+                book.ratingCount++;
+                localStorage.setItem('sharebook_books', JSON.stringify(books));
+            } else {
+                let users = JSON.parse(localStorage.getItem('sharebook_users'));
+                const user = users.find(u => u.id === targetId);
+                user.rating = ((user.rating * user.ratingCount) + rating) / (user.ratingCount + 1);
+                user.ratingCount++;
+                localStorage.setItem('sharebook_users', JSON.stringify(users));
+            }
+
+            closeRatingModal();
+            showToast('Rating submitted successfully!', 'success');
+        }
+
+        // ==================== UTILITIES ====================
+        function showToast(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500',
+                warning: 'bg-yellow-500'
+            };
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle',
+                warning: 'fa-exclamation-triangle'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg flex items-center space-x-2 slide-in`;
+            toast.innerHTML = `<i class="fas ${icons[type]}"></i><span>${message}</span>`;
+            
+            document.getElementById('toastContainer').appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize app on load
+        window.onload = initApp;
+    </script>
+</body>
+</html>
